@@ -11,7 +11,16 @@ TABLES = {"sidebar": {"size": "10"}, "terminal": {"size": "12"}, "ui": {"size": 
 if sys.platform == "darwin":  # macOS fonts for the task-list glyphs
     TABLES["terminal"]["fallback"] = '["Apple Symbols", "Apple Color Emoji"]'
 
-path = sys.argv[1] if len(sys.argv) > 1 else os.path.expanduser("~/.config/herdr/config-gpui.local.toml")
+cfg_dir = os.path.join(os.environ.get("XDG_CONFIG_HOME") or os.path.expanduser("~/.config"), "herdr")
+path = sys.argv[1] if len(sys.argv) > 1 else os.path.join(cfg_dir, "config-gpui.local.toml")
+base = os.path.join(os.path.dirname(path), "config-gpui.toml")
+
+# The desktop app (Herdr.app) writes config-gpui.toml on startup; the terminal-only herdr never reads these files.
+if not os.path.exists(base):
+    sys.exit(f"ERROR: {base} not found. Install and open the Herdr desktop app once, then run this again. "
+             "The terminal-only herdr has no GUI sidebar.")
+if "agents_placement" not in open(base).read():
+    sys.exit("ERROR: your Herdr desktop app is too old for nested agents. Update it (we run app 0.1.19), open it once, run this again.")
 lines = open(path).read().splitlines() if os.path.exists(path) else []
 if lines:
     backup = f"{path}.bak-{time.strftime('%Y%m%d-%H%M%S')}"
@@ -58,4 +67,5 @@ except ModuleNotFoundError:
     print("Note: Python < 3.11, TOML check skipped (herdr reports errors itself).")
 
 open(path, "w").write(text)
-print("Done:", path, "- the GUI reloads it automatically.")
+print("Done:", path)
+print("If the sidebar does not change within a few seconds: quit Herdr with Cmd+Q and open it again.")

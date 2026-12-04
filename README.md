@@ -8,7 +8,7 @@ Our team's herdr GUI look in one command: compact sidebar, agents nested as a tr
 curl -fsSL https://raw.githubusercontent.com/notlown/herdr-design/main/install.py | python3 -
 ```
 
-The GUI reloads the config automatically. Nothing else to do.
+The app reloads the config automatically. If the sidebar does not change, quit Herdr (Cmd+Q) and reopen it.
 
 ## What it changes
 
@@ -33,7 +33,8 @@ Everything else stays: `[usage]`, `[status_bar]`, API keys, your own settings. A
 
 ## Requirements
 
-- herdr GUI with `agents_placement` support. Check: `grep agents_placement ~/.config/herdr/config-gpui.toml`. No output means update herdr first.
+- The Herdr **desktop app** (Herdr.app, we run 0.1.19), opened at least once. The terminal-only `herdr` has no GUI sidebar and ignores these files. The installer stops with a clear error if the app is missing or too old.
+- Honors `$XDG_CONFIG_HOME` (default `~/.config`).
 - Python 3 (3.11+ also validates the TOML before writing).
 
 ## Undo
