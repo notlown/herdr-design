@@ -1,41 +1,55 @@
 # herdr-design
 
-1:1 copy of our team's Herdr desktop look: Firstmate workers as branches under their lead, compact sidebar, usage bar (5-hour + weekly), working/idle/blocked agent icons, repo avatars, fonts.
+Our team's Herdr app look, 1:1: Firstmate leads with their workers as branches, project spaces with favicons, the Over9k usage rows (5-hour + weekly), model/effort labels on every agent row.
 
 ## Install 🚀
 
+Quit Herdr (Cmd+Q) first, then:
+
 ```bash
-curl -fsSL https://raw.githubusercontent.com/notlown/herdr-design/main/install.py | python3 -
+git clone --depth 1 https://github.com/notlown/herdr-design /tmp/herdr-design && sh /tmp/herdr-design/install.sh
 ```
 
-Then quit Herdr (Cmd+Q), reopen it, and restart running agent sessions.
+Open Herdr again and restart running Claude Code sessions.
 
 AI agent doing this for you? Point it at [AGENTS.md](AGENTS.md).
 
-## What it does
+## What it installs
 
-1. **Checks versions.** Icons, repo avatars and tree lines ship with the app, so you need at least what we run: Herdr.app `0.1.19`, herdr CLI `0.9.1`. It stops with a clear error otherwise.
-2. **Writes the config** into `~/.config/herdr/config-gpui.local.toml` (honors `$XDG_CONFIG_HOME`), after a timestamped backup:
-   - `agents_placement = "nested"`: agents hang as branches under the workspace they run in. Firstmate workers run as tabs in the Firstmate workspace, so they appear under Firstmate.
-   - `layout = "compact"`, font sizes 10/12/10, Apple symbol fallback fonts (macOS)
-   - `[usage]` Claude only, `[status_bar] usage = "detailed"` (5-hour and weekly window)
-   - Your other keys stay. Ours win where both set the same key.
-3. **Installs status hooks** (`herdr integration install`) for Claude Code, Kimi Code and Devin, each only if that CLI is installed. These drive the working/idle/blocked icons.
-4. **Installs the Captain's Deck plugin** (`deimantasnork/captains-deck`), the Firstmate kanban.
+The Herdr app (`Herdr.app`) draws its UI from `~/.config/herdr-app/layouts/` and `mods/`. This repo ships the custom ones:
 
-## What it does not touch
+| Path | What it does |
+|---|---|
+| `herdr-app/mods/project-agents/` | Agents list: Firstmate leads with their workers nested as branches, role icons, model labels |
+| `herdr-app/mods/project-spaces/` | Spaces list per project, with each project's favicon (`favicon.py`) |
+| `herdr-app/mods/over9k-usage/` | Usage rows: Claude 5-hour and weekly limits, Codex, API spend (MIT, Over9k authors) |
+| `herdr-app/layouts/main-projects.json` (+ `.state/`) | The layout that puts them together, with our sidebar sizes |
+| `claude/herdr-model-label.py` | Claude Code status-line hook: model/effort label per agent and the plan limits for the usage rows |
 
-- API keys and sign-ins. Herdr never reads them from config files; usage numbers come from your own Claude login.
-- Your workspaces, tabs and their names (machine-specific session state).
-- Firstmate itself. Without it there are no workers to nest. Install it from [kunchenguid/firstmate](https://github.com/kunchenguid/firstmate).
+`install.sh` then:
+- sets `"layout": "main-projects"` and `"agents.sort": "grouped"` in `~/.config/herdr-app/shared.json`, keeping every other key;
+- wraps your existing Claude Code status line in `~/.claude/herdr-statusline-wrap.sh`, so yours keeps running.
+
+## Safe by design
+
+- Backup of everything it replaces in `~/.config/herdr-app/backup-herdr-design-<timestamp>/` (incl. `~/.claude/settings.json`).
+- API keys stay where they are: the usage mod reads e.g. `EXPLABS_API_KEY` from your own environment. Nothing in this repo contains a key.
+- Refuses to run while Herdr is open (it would overwrite the layout choice) or before the app was opened once.
+
+## Requirements
+
+- macOS, Herdr app (built on 0.1.19, colleague runs 0.1.20), Python 3, `jq` only for Over9k's optional extras.
+- Firstmate ([kunchenguid/firstmate](https://github.com/kunchenguid/firstmate)) for workers to exist.
 
 ## Undo
 
+Copy the files from the backup folder back into `~/.config/herdr-app/` and `claude-settings.json` to `~/.claude/settings.json`.
+
+## Update this repo from our machine
+
 ```bash
-cp ~/.config/herdr/config-gpui.local.toml.bak-<timestamp> ~/.config/herdr/config-gpui.local.toml
+for m in over9k-usage project-agents project-spaces; do rsync -a --delete --exclude gpui-kit.d.ts --exclude icons --exclude '*.bak*' ~/.config/herdr-app/mods/$m herdr-app/mods/; done
+cp ~/.config/herdr-app/layouts/main-projects.json herdr-app/layouts/
+cp ~/.config/herdr-app/layouts/.state/main-projects.json herdr-app/layouts/.state/
+cp ~/.claude/herdr-model-label.py claude/
 ```
-
-## Stack / structure
-
-- `install.py`: standard-library Python 3, no dependencies. The design lives in its `DESIGN` string.
-- `AGENTS.md`: step-by-step for an AI agent, with verification.

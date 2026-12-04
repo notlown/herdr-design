@@ -1,13 +1,14 @@
 # AGENTS.md: replicate this Herdr design
 
-Goal: make this machine's Herdr desktop app look exactly like the team's. Do not touch API keys, tokens or sign-ins. Do not print secrets.
+Goal: this machine's Herdr app looks exactly like the team's. Do not touch API keys, tokens or sign-ins. Do not print secrets.
 
-1. Run `curl -fsSL https://raw.githubusercontent.com/notlown/herdr-design/main/install.py | python3 -`
-2. If it prints `ERROR`, fix exactly what it names (install/update Herdr.app, `herdr update`, open the app once), then run step 1 again.
-3. Verify:
-   - `python3 -c "import tomllib,os;d=tomllib.load(open(os.path.expanduser('~/.config/herdr/config-gpui.local.toml'),'rb'));print(d['agents_placement'],d['layout'],d['status_bar'])"` prints `nested compact {'usage': 'detailed'}`.
-   - `herdr integration status` shows `current` for claude (and kimi/devin if installed).
-   - `herdr plugin list` contains Captain's Deck.
-4. Tell the user to quit Herdr with Cmd+Q, reopen it, and restart running agent sessions.
-5. If Firstmate is not installed, say so: workers only appear as branches under Firstmate once Firstmate (https://github.com/kunchenguid/firstmate) runs them. Ask before installing it.
-6. If the sidebar still looks different, collect `defaults read /Applications/Herdr.app/Contents/Info CFBundleShortVersionString` (or `~/Applications/...`), `herdr --version`, and a screenshot, and hand them to the user.
+1. Ask the user to quit Herdr (Cmd+Q). Do not kill it yourself.
+2. `git clone --depth 1 https://github.com/notlown/herdr-design /tmp/herdr-design && sh /tmp/herdr-design/install.sh`
+3. On `ERROR`, fix what it names, then rerun step 2. Never delete the backup folder it prints.
+4. Verify:
+   - `ls ~/.config/herdr-app/mods` lists `over9k-usage`, `project-agents`, `project-spaces`.
+   - `python3 -c "import json,os;d=json.load(open(os.path.expanduser('~/.config/herdr-app/shared.json')));print(d['layout'],d['agents.sort'])"` prints `main-projects grouped`.
+   - `grep statusLine -A3 ~/.claude/settings.json` points to `herdr-statusline-wrap.sh`.
+5. Ask the user to open Herdr and restart running Claude Code sessions. If the sidebar does not show the new look, check View/layout menu for `main-projects` and select it.
+6. Workers only appear nested once Firstmate (https://github.com/kunchenguid/firstmate) runs them. Ask before installing it.
+7. If something still differs, collect the Herdr app version (Herdr > About), a screenshot, and any mod error the app shows, and hand them to the user.
