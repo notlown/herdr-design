@@ -134,7 +134,9 @@ export default class Agents extends View {
         this.spaceIcons = spaceIcons;
         cx.notify();
         const next = new Map();
-        for (const agent of current) {
+        // Workers whose program is not detected still carry a "model" label from their status line.
+        const withModels = [...current, ...terminals().filter(t => t.state === "live" && t.labels?.model && !current.includes(t))];
+        for (const agent of withModels) {
           let screen = "";
           try {
             const result = await hc(["read", agent.address, "--json"]);

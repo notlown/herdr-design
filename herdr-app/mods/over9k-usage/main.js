@@ -116,6 +116,16 @@ export default class Usage extends View {
     const account = (await exec("sh", ["-c", ACCOUNT]).catch(() => null))?.stdout.trim() || null;
     const codex = await exec("python3", [appHome() + "/mods/over9k-usage/codex-usage.py"]).then((r) => JSON.parse(r.stdout || "null")).catch(() => null);
     const agy = await readJson(`${dir}/antigravity.json`);
+    if (!this.fetchingAgy && (!agy?.quota || (Date.now() / 1000 - (agy.at ?? 0)) > 300)) {
+      this.fetchingAgy = true;
+      cx.spawn(async (cx) => {
+        try {
+          await exec("python3", [appHome() + "/mods/over9k-usage/agy-usage.py"]).catch(() => null);
+          const fresh = await readJson(`${dir}/antigravity.json`);
+          if (fresh?.quota && this.mine) { this.mine.agy = fresh; this.build(); cx.notify(); }
+        } finally { this.fetchingAgy = false; }
+      });
+    }
     const xpl = await exec("sh", ["-c", XPL]).then((r) => JSON.parse(r.stdout).data).catch(() => null);
     this.mine = { claude, api, plan, account, codex, agy, xpl };
     this.build();
@@ -156,7 +166,7 @@ export default class Usage extends View {
     if (agy?.quota) {
       const q = agy.quota, at = agy.at ?? now;
       const b = (key, label) => q[key] && limit(label, (1 - (q[key].remaining_fraction ?? 1)) * 100, q[key].reset_in_seconds != null ? at + q[key].reset_in_seconds : null);
-      out.push({ key: "gemini", name: "Gemini", plan: planName(agy.plan), limits: [
+      out.push({ key: "gemini", name: "Antigravity", plan: planName(agy.plan), limits: [
         b("gemini-5h", "5h"), b("gemini-weekly", "7d"), b("3p-5h", "5h 3rd party"), b("3p-weekly", "7d 3rd party"),
       ].filter(Boolean) });
     }

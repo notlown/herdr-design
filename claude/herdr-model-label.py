@@ -28,7 +28,13 @@ def report(key, label, cmd):
 term = os.environ.get('HC_TERMINAL_ID')
 if term and name:
     label = name + (' · ' + eff if eff else '')
-    report(os.environ.get('HC_SCOPE', '') + '-' + term, label, ['hc', 'label', term, 'model=' + label])
+    # Compare with the live label, not a cache: other tools (agy) may have overwritten it.
+    try:
+        cur = (json.loads(subprocess.run(['hc', 'get', term], capture_output=True, text=True, timeout=3).stdout).get('labels') or {}).get('model')
+    except Exception:
+        cur = None
+    if cur != label:
+        subprocess.run(['hc', 'label', term, 'model=' + label], capture_output=True, timeout=5)
 # Old herdr CLI panes.
 pane = os.environ.get('HERDR_PANE_ID')
 if pane:
