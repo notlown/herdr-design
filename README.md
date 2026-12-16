@@ -25,6 +25,12 @@ The Herdr app (`Herdr.app`) draws its UI from `~/.config/herdr-app/layouts/` and
 | `herdr-app/mods/over9k-usage/` | Usage rows: Claude 5-hour and weekly limits, Codex, API spend (MIT, Over9k authors) |
 | `herdr-app/layouts/main-projects.json` (+ `.state/`) | The layout that puts them together, with our sidebar sizes |
 | `claude/herdr-model-label.py` | Claude Code status-line hook: model/effort label per agent and the plan limits for the usage rows |
+| `herdr-app/programs.json` | Maps Firstmate's `firstmate-opencode` and `firstmate-agy` to their icons (installed only if you have none) |
+| `claude/herdr-resume.py` | Reports each chat's resume command to herdr-core (OSC 7577), so chats reopen after a reboot; check with `--selftest` |
+| `opencode/herdr-resume.js` | OpenCode plugin that calls it |
+| `antigravity/agy-statusline.py` | Antigravity status line that calls it; not installed by `install.sh`, set it as `statusLine` in `~/.gemini/antigravity-cli/settings.json` |
+
+Usage rows: Claude, Antigravity, OpenCode Go. Codex is hidden; set `usageCodex: true` in the shared `sidebar.options` to show it.
 
 `install.sh` then:
 - sets `"layout": "main-projects"` and `"agents.sort": "grouped"` in `~/.config/herdr-app/shared.json`, keeping every other key;
@@ -51,5 +57,8 @@ Copy the files from the backup folder back into `~/.config/herdr-app/` and `clau
 for m in over9k-usage project-agents project-spaces; do rsync -a --delete --exclude gpui-kit.d.ts --exclude icons --exclude '*.bak*' ~/.config/herdr-app/mods/$m herdr-app/mods/; done
 cp ~/.config/herdr-app/layouts/main-projects.json herdr-app/layouts/
 cp ~/.config/herdr-app/layouts/.state/main-projects.json herdr-app/layouts/.state/
-cp ~/.claude/herdr-model-label.py claude/
+cp ~/.claude/herdr-model-label.py ~/.claude/herdr-resume.py claude/
+cp ~/.config/opencode/plugins/herdr-resume.js opencode/
+cp ~/.gemini/antigravity-cli/agy-statusline.py antigravity/
+cp ~/.config/herdr-app/programs.json herdr-app/
 ```

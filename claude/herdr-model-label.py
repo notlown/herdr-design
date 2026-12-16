@@ -35,6 +35,9 @@ if term and name:
         cur = None
     if cur != label:
         subprocess.run(['hc', 'label', term, 'model=' + label], capture_output=True, timeout=5)
+# Let herdr reopen this chat after a reboot.
+if term and d.get('session_id'):
+    subprocess.run([sys.executable, os.path.expanduser('~/.claude/herdr-resume.py'), 'claude', d['session_id']], capture_output=True, timeout=5)
 # Old herdr CLI panes.
 pane = os.environ.get('HERDR_PANE_ID')
 if pane:

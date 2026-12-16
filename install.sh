@@ -46,7 +46,10 @@ EOF
 # 4. Claude Code status line: model/effort labels on agent rows and plan usage rows.
 #    Wraps your existing status line instead of replacing it.
 mkdir -p "$HOME/.claude"
-cp "$src/claude/herdr-model-label.py" "$HOME/.claude/herdr-model-label.py"
+cp "$src/claude/herdr-model-label.py" "$src/claude/herdr-resume.py" "$HOME/.claude/"
+mkdir -p "$HOME/.config/opencode/plugins"
+cp "$src/opencode/herdr-resume.js" "$HOME/.config/opencode/plugins/"
+[ -f "$app/programs.json" ] && cp "$app/programs.json" "$backup/" || cp "$src/herdr-app/programs.json" "$app/"
 python3 - "$HOME/.claude/settings.json" "$HOME/.claude/herdr-statusline-wrap.sh" <<'EOF'
 import json, os, sys
 settings, wrap = sys.argv[1], sys.argv[2]
@@ -55,7 +58,7 @@ prev = (d.get("statusLine") or {}).get("command", "")
 if "herdr-model-label" in prev or "herdr-statusline-wrap" in prev:
     print("Status line: already wired")
     sys.exit(0)
-lines = ["#!/bin/sh", "in=$(cat)",
+lines = ["#!/bin/sh", "in=$(cat)", "export HERDR_AGENT_PARENT=$PPID",
          "printf '%s' \"$in\" | python3 \"$HOME/.claude/herdr-model-label.py\" >/dev/null 2>&1 &"]
 lines.append(f"printf '%s' \"$in\" | {prev}" if prev else "true")
 open(wrap, "w").write("\n".join(lines) + "\n")

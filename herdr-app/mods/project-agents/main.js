@@ -144,7 +144,7 @@ export default class Agents extends View {
           } catch { /* A terminal can close during a refresh. */ }
           // Codex hides its footer while idle; Claude Code reports through its status line into the "model" label.
           const value = modelDetail(agent.title, screen) || agent.labels?.model || this.models.get(agent.address);
-          if (value) next.set(agent.address, value);
+          if (value) next.set(agent.address, value.replace(/^[\w-]+\//, "")); // "opencode-go/glm-5.3" is "glm-5.3"
         }
         this.models = next;
         cx.notify();

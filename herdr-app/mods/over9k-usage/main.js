@@ -17,6 +17,8 @@
 //   Gemini       ~/.cache/over9k/usage/antigravity.json, written by
 //                Antigravity's (over9k/antigravity/agy-statusline.sh, optional: README):
 //                gemini-* and 3p-* (Claude and GPT) buckets, and the plan.
+//   OpenCode     Go plan limits (5 hours, week, month) from OpenCode's own local service
+//                (`opencode api experimental.usage.limits`), which holds the sign-in.
 //   Codex        the last rate_limits in its newest session file.
 // Each is as fresh as that program's last run; a limit whose reset time has
 // passed shows 0%. Limits belong to the account, not the computer: Claude's and
@@ -126,8 +128,14 @@ export default class Usage extends View {
         } finally { this.fetchingAgy = false; }
       });
     }
+    if (Date.now() - (this.opencodeAt ?? 0) > 120000) {
+      this.opencodeAt = Date.now();
+      const go = await exec(`${home()}/.opencode/bin/opencode`, ["api", "experimental.usage.limits"], { timeout: 10000 })
+        .then((r) => JSON.parse(r.stdout).data.go).catch(() => null);
+      if (go) this.opencode = go; // A failed refresh keeps the last numbers.
+    }
     const xpl = await exec("sh", ["-c", XPL]).then((r) => JSON.parse(r.stdout).data).catch(() => null);
-    this.mine = { claude, api, plan, account, codex, agy, xpl };
+    this.mine = { claude, api, plan, account, codex, agy, xpl, opencode: this.opencode };
     this.build();
     this.loadMachines(cx);
   }
@@ -170,6 +178,9 @@ export default class Usage extends View {
         b("gemini-5h", "5h"), b("gemini-weekly", "7d"), b("3p-5h", "5h 3rd party"), b("3p-weekly", "7d 3rd party"),
       ].filter(Boolean) });
     }
+    const go = this.mine.opencode;
+    if (go) out.push({ key: "opencode", name: "OpenCode", plan: "Go", limits: [["rolling", "5h"], ["weekly", "7d"], ["monthly", "30d"]]
+      .filter(([k]) => go[k]).map(([k, label]) => limit(label, go[k].percent, go[k].resetsAt / 1000)) });
     // Experiential (pi's gateway): prepaid credits, so the bar is credits used and nothing resets.
     const xpl = this.mine.xpl;
     if (xpl?.total_credits > 0) out.push({ key: "experiential", name: "Experiential", plan: `${money(xpl.total_credits - xpl.total_usage)} left`,
@@ -214,7 +225,8 @@ export default class Usage extends View {
   // What Options says to show.
   pick() {
     const o = shared("sidebar.options") ?? {};
-    const want = { claude: o.usageClaude !== false, codex: o.usageCodex !== false, gemini: o.usageGemini !== false };
+    // Codex is off unless asked for: its plan is cancelled (December 2026).
+    const want = { claude: o.usageClaude !== false, codex: o.usageCodex === true, gemini: o.usageGemini !== false };
     this.services = o.usage === false ? [] : (this.all ?? []).filter((s) => want[s.service ?? s.key] !== false);
     this.fit();
   }

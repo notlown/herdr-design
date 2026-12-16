@@ -1,0 +1,15 @@
+{
+  "programs": {
+    "antigravity": {
+      "match": [
+        "agy",
+        "firstmate-agy"
+      ]
+    },
+    "opencode": {
+      "match": [
+        "firstmate-opencode"
+      ]
+    }
+  }
+}
